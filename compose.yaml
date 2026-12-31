@@ -1,0 +1,48 @@
+services:
+  web:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - backend
+    networks:
+      default:
+      proxy:
+        aliases: [game-web]
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__Default: "Host=db;Database=app;Username=app;Password=${DB_PASSWORD:?set in .env}"
+      JoinPassword: ${JOIN_PASSWORD:?set in .env}
+    volumes:
+      - keys:/keys
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "app", "-d", "app"]
+      interval: 5s
+      retries: 20
+
+networks:
+  proxy:
+    external: true
+    name: ${NPM_NETWORK:?set in .env}
+
+volumes:
+  pgdata:
+  keys:
