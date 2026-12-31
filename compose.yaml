@@ -17,9 +17,25 @@ services:
     restart: unless-stopped
     environment:
       ConnectionStrings__Default: "Host=db;Database=app;Username=app;Password=${DB_PASSWORD:?set in .env}"
+      ConnectionStrings__Map: "Host=db;Database=map;Username=app;Password=${DB_PASSWORD}"
       JoinPassword: ${JOIN_PASSWORD:?set in .env}
     volumes:
       - keys:/keys
+    depends_on:
+      db:
+        condition: service_healthy
+      mapimport:
+        condition: service_completed_successfully
+
+  mapimport:
+    build: ./mapimport
+    environment:
+      MAP_REGION: ${MAP_REGION:-europe/united-kingdom/scotland}
+      PGHOST: db
+      PGUSER: app
+      PGPASSWORD: ${DB_PASSWORD}
+    volumes:
+      - mapdata:/data
     depends_on:
       db:
         condition: service_healthy
@@ -46,3 +62,4 @@ networks:
 volumes:
   pgdata:
   keys:
+  mapdata:
