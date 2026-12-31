@@ -6,3 +6,7 @@
 	path = HideAndSeek-Frontend
 	url = https://github.com/MakingThat/HideAndSeek-Frontend
 	branch = main
+[submodule "frontend"]
+	path = frontend
+	url = https://github.com/MakingThat/HideAndSeek-Frontend
+	branch = main
